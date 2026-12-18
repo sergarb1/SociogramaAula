@@ -1,70 +1,74 @@
 import type { Student, Matrix, Metrics, Prediction, Question } from '@/constants'
+import { t } from './locales'
 
 function generatePredictions(
   students: Student[],
   choicesCount: Record<string, number>,
   rejectionsCount: Record<string, number>,
   roles: Record<string, string>,
-  metrics: Metrics
+  metrics: Metrics,
+  lang: string
 ): Prediction[] {
   const preds: Prediction[] = []
   const isolated = students.filter(s => (choicesCount[s.id] || 0) === 0)
   const rejected = students.filter(s => (rejectionsCount[s.id] || 0) >= 2)
   const leaders = students.filter(s => roles[s.id] === 'Líder')
+  const fill = (key: string, vars: Record<string, string | number> = {}) =>
+    Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), t(key, lang))
 
   if (isolated.length > 0) {
     preds.push({
       type: 'risk', icon: '⚠️',
-      label: 'Riesgo de aislamiento',
-      desc: `${isolated.length} alumno(s) sin elecciones. Podrían sentirse excluidos.`,
-      action: 'Asignar compañero tutor, dinámicas de inclusión.',
+      label: t('prediction.risk.isolation', lang),
+      desc: fill('prediction.risk.isolationDesc', { n: isolated.length }),
+      action: t('prediction.action.mediate', lang),
     })
     if (isolated.length >= 3) preds.push({
       type: 'risk', icon: '🔴',
-      label: 'Subgrupo excluido',
-      desc: `${isolated.length} alumnos aislados pueden formar un grupo marginado.`,
-      action: 'Intervención grupal temprana recomendada.',
+      label: t('prediction.risk.subgroup', lang),
+      desc: fill('prediction.risk.subgroupDesc', { n: isolated.length }),
+      action: t('prediction.action.earlyIntervention', lang),
     })
   }
   if (rejected.length >= 2) {
     preds.push({
       type: 'risk', icon: '⚡',
-      label: 'Conflicto potencial',
-      desc: `${rejected.length} alumno(s) con rechazos altos.`,
-      action: 'Monitorear interacciones, mediación si es necesario.',
+      label: t('prediction.risk.conflict', lang),
+      desc: fill('prediction.risk.conflictDesc', { n: rejected.length }),
+      action: t('prediction.action.monitor', lang),
     })
   }
   if (leaders.length > 0) {
     preds.push({
       type: 'opportunity', icon: '🌟',
-      label: 'Líderes positivos',
-      desc: `${leaders.map(s => s.name).join(', ')} pueden ser mediadores.`,
-      action: 'Designar como apoyo en trabajos cooperativos.',
+      label: t('prediction.opportunity.leaders', lang),
+      desc: fill('prediction.opportunity.leadersDesc', { names: leaders.map(s => s.name).join(', ') }),
+      action: t('prediction.action.support', lang),
     })
     if (leaders.length >= 2) preds.push({
       type: 'opportunity', icon: '📋',
-      label: 'Distribuir líderes',
-      desc: `Separar a ${leaders[0].name} y ${leaders[1].name} en distintos equipos.`,
-      action: 'Equilibrar dinámicas de grupo.',
+      label: t('prediction.opportunity.distribute', lang),
+      desc: fill('prediction.opportunity.distributeDesc', { a: leaders[0].name, b: leaders[1].name }),
+      action: t('prediction.action.balance', lang),
     })
   }
   if (metrics.cohesion < 20) preds.push({
     type: 'risk', icon: '📉',
-    label: 'Cohesión muy baja',
-    desc: 'Apenas hay reciprocidad en el grupo.',
-    action: 'Dinámicas de cohesión grupal (ver proyecto #12).',
+    label: t('prediction.risk.lowCohesion', lang),
+    desc: t('prediction.risk.lowCohesionDesc', lang),
+    action: t('prediction.action.cohesionDynamics', lang),
   })
   if (metrics.cohesion > 60) preds.push({
     type: 'opportunity', icon: '💪',
-    label: 'Alta cohesión',
-    desc: 'El grupo funciona bien, hay confianza mutua.',
-    action: 'Aprovechar para proyectos colaborativos complejos.',
+    label: t('prediction.opportunity.highCohesion', lang),
+    desc: t('prediction.opportunity.highCohesionDesc', lang),
+    action: t('prediction.action.complexProjects', lang),
   })
   if (isolated.length > 0 || rejected.length > 0) preds.push({
     type: 'info', icon: '💡',
-    label: 'Intervención recomendada',
-    desc: 'Combinar dinámicas de inclusión con mentoría entre iguales.',
-    action: 'Ver dinámicas en el banco de recursos.',
+    label: t('prediction.info.intervention', lang),
+    desc: t('prediction.info.interventionDesc', lang),
+    action: t('prediction.action.mentoring', lang),
   })
   return preds
 }
@@ -81,7 +85,8 @@ export interface SociogramResult {
 export function computeSociogram(
   students: Student[],
   responses: Record<string, Record<string, string[]>>,
-  activeQuestions: Question[]
+  activeQuestions: Question[],
+  lang = 'es'
 ): SociogramResult {
   const n = students.length
   const matrix: Matrix = {}
@@ -162,11 +167,11 @@ export function computeSociogram(
     answeredCount: Object.keys(responses).length,
   }
 
-  const predictions = generatePredictions(students, choicesCount, rejectionsCount, roles, metrics)
+  const predictions = generatePredictions(students, choicesCount, rejectionsCount, roles, metrics, lang)
   return { matrix, choicesCount, rejectionsCount, roles, metrics, predictions }
 }
 
-export function computeFromMatrix(students: Student[], matrix: Matrix): SociogramResult {
+export function computeFromMatrix(students: Student[], matrix: Matrix, lang = 'es'): SociogramResult {
   const choicesCount = Object.fromEntries(students.map(s => [s.id, 0])) as Record<string, number>
   const rejectionsCount = Object.fromEntries(students.map(s => [s.id, 0])) as Record<string, number>
 
@@ -223,6 +228,6 @@ export function computeFromMatrix(students: Student[], matrix: Matrix): Sociogra
     answeredCount: totalChoices > 0 ? n : 0,
   }
 
-  const predictions = generatePredictions(students, choicesCount, rejectionsCount, roles, metrics)
+  const predictions = generatePredictions(students, choicesCount, rejectionsCount, roles, metrics, lang)
   return { matrix, choicesCount, rejectionsCount, roles, metrics, predictions }
 }

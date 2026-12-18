@@ -109,7 +109,7 @@
             <span class="text-xs bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded-full text-slate-500 dark:text-slate-400">{{ tmpl.students.length }} {{ t('group.students') }}</span>
           </div>
         </div>
-        <div class="p-4 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-400 dark:text-slate-500">{{ t('group.templateFooter') }} <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">js/templates.js</code></div>
+        <div class="p-4 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-400 dark:text-slate-500">{{ t('group.templateFooter') }} <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">src/utils/templates.ts</code></div>
       </div>
     </div>
 
@@ -190,23 +190,53 @@ function confirmDelete(g: Group) {
   emit('confirm', g.id)
 }
 
+function parseCsvNames(text: string): string[] {
+  const clean = text.replace(/^\uFEFF/, '')
+  const lines = clean.split(/\r?\n/).filter(l => l.trim())
+  if (!lines.length) return []
+  const first = lines[0]
+  const delimiter = first.includes(';') ? ';' : first.includes('\t') ? '\t' : ','
+  const parseFirst = (line: string): string => {
+    if (line.startsWith('"')) {
+      const m = line.match(/^"((?:[^"]|"")*)"/)
+      if (m) return m[1].replace(/""/g, '"').trim()
+    }
+    return line.split(delimiter)[0].trim()
+  }
+  const names = lines.map(parseFirst).filter(Boolean)
+  if (names.length && /^(nombre|name|alumno|student|alumnos|students)$/i.test(names[0])) names.shift()
+  return names
+}
+
+function addStudentNames(names: string[]): number {
+  if (!group.value) return 0
+  const existing = new Set(group.value.students.map(s => s.name.trim().toLowerCase()))
+  let added = 0
+  for (const name of names) {
+    const clean = name.trim()
+    if (!clean || existing.has(clean.toLowerCase())) continue
+    existing.add(clean.toLowerCase())
+    group.value.students.push({ id: generateId(), name: clean })
+    added++
+  }
+  return added
+}
+
 async function importCSV(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
+  input.value = ''
   if (!file || !group.value) return
   const text = await file.text()
-  const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('Nombre') && !l.startsWith('Name'))
-  const names = lines.map(l => l.split(',')[0].trim()).filter(Boolean)
-  for (const name of names) group.value.students.push({ id: generateId(), name })
+  addStudentNames(parseCsvNames(text))
   await saveGroups(props.groups)
-  input.value = ''
 }
 
 function addOne() {
-  emit('prompt', t('group.promptName', props.lang), (name: string) => {
+  emit('prompt', t('group.promptName', props.lang), async (name: string) => {
     if (name && group.value) {
-      group.value.students.push({ id: generateId(), name: name.trim() })
-      saveGroups(props.groups)
+      addStudentNames([name])
+      await saveGroups(props.groups)
     }
   })
 }
@@ -218,7 +248,7 @@ function bulkAdd() {
 
 async function saveBulk() {
   const names = bulkText.value.split('\n').map(s => s.trim()).filter(Boolean)
-  for (const name of names) group.value!.students.push({ id: generateId(), name })
+  addStudentNames(names)
   showBulk.value = false
   await saveGroups(props.groups)
 }

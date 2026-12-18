@@ -1,6 +1,8 @@
 import { Network } from 'vis-network'
 import { DataSet } from 'vis-data'
 import type { Student, Matrix } from '@/constants'
+import { ROLE_KEY_MAP } from '@/constants'
+import { t } from './locales'
 
 const ROLE_STYLES: Record<string, { bg: string; border: string; highlight: string; glow: string }> = {
   Líder:      { bg: '#16a34a', border: '#15803d', highlight: '#14532d', glow: 'rgba(22,163,74,0.3)' },
@@ -18,7 +20,8 @@ export function renderGraph(
   students: Student[],
   matrix: Matrix,
   roles: Record<string, string>,
-  onNodeClick?: (id: string) => void
+  onNodeClick?: (id: string) => void,
+  lang = 'es'
 ): Network | null {
   const container = document.getElementById(containerId)
   if (!container || typeof Network === 'undefined') return null
@@ -40,7 +43,7 @@ export function renderGraph(
     return {
       id: s.id,
       label: s.name,
-      title: `<strong>${s.name}</strong><br>Rol: ${roles[s.id] || 'Neutro'}<br>Elecciones recibidas: ${centrality}`,
+      title: `<strong>${s.name}</strong><br>${t('graph.tooltip.role', lang)}: ${t('role.' + (ROLE_KEY_MAP[roles[s.id]] || 'neutral'), lang)}<br>${t('graph.tooltip.received', lang)}: ${centrality}`,
       color: { background: style.bg, border: style.border, highlight: { background: style.highlight, border: style.highlight } },
       size,
       font: { size: Math.max(11, 12 + (centrality / maxChoices) * 6), color: '#1e293b', face: 'Inter, system-ui, sans-serif', strokeWidth: 2, strokeColor: '#ffffff' },
@@ -78,7 +81,7 @@ export function renderGraph(
           width: 3,
           arrows: { to: { enabled: true, scaleFactor: 0.6 } },
           smooth: { type: 'curvedCW', roundness: 0.1 },
-          title: `${s1.name} ↔ ${s2.name} (mutua)`,
+          title: `${s1.name} ↔ ${s2.name} (${t('graph.tooltip.mutual', lang)})`,
         })
         seen.add(key); seen.add(`${s2.id}-${s1.id}`)
         continue

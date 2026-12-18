@@ -226,6 +226,9 @@ export const LOCALES: Record<string, Record<string, string>> = {
 
     'graph.legend.choice': 'Elección',
     'graph.legend.rejection': 'Rechazo',
+    'graph.tooltip.role': 'Rol',
+    'graph.tooltip.received': 'Elecciones recibidas',
+    'graph.tooltip.mutual': 'mutua',
 
     'report.title': '🧑‍🏫 Informe Sociométrico',
     'report.header': 'Grupo: {name} · {date} · {n} alumnos · {answered} respondieron',
@@ -239,6 +242,7 @@ export const LOCALES: Record<string, Record<string, string>> = {
     'report.generated': 'Sociograma Interactivo · {date}',
 
     'toast.imported': '📥 Datos importados correctamente',
+    'toast.importError': '❌ Error al importar el archivo',
     'toast.exported': '📤 Datos exportados',
     'toast.testData': '✅ Datos de prueba cargados',
     'toast.error': '❌ Error: {msg}',
@@ -247,6 +251,7 @@ export const LOCALES: Record<string, Record<string, string>> = {
     'dialog.confirm': 'Confirmar',
 
     'confirm.testData': '¿Cargar 3 grupos de prueba con respuestas simuladas? Los grupos existentes se conservarán.',
+    'confirm.importReplace': 'Al importar se reemplazarán los grupos actuales por los del archivo. ¿Continuar?',
 
     'info.sociogram': 'Un sociograma es un mapa de las relaciones sociales de un grupo. Ayuda a detectar líderes, alumnos aislados, conflictos latentes y dinámicas de aula.',
     'info.survey': 'Pasa el cuestionario a cada alumno en el mismo dispositivo, uno por uno. Cada alumno elige compañeros según las preguntas activas.',
@@ -570,6 +575,9 @@ export const LOCALES: Record<string, Record<string, string>> = {
 
     'graph.legend.choice': 'Choice',
     'graph.legend.rejection': 'Rejection',
+    'graph.tooltip.role': 'Role',
+    'graph.tooltip.received': 'Choices received',
+    'graph.tooltip.mutual': 'mutual',
 
     'report.title': '🧑‍🏫 Sociometric Report',
     'report.header': 'Group: {name} · {date} · {n} students · {answered} answered',
@@ -580,9 +588,10 @@ export const LOCALES: Record<string, Record<string, string>> = {
     'report.student': 'Student',
     'report.role': 'Role',
     'report.noData': 'Not enough data.',
-    'report.generated': 'Sociograma Interactivo · {date}',
+    'report.generated': 'Sociogram Aula · {date}',
 
     'toast.imported': '📥 Data imported successfully',
+    'toast.importError': '❌ Error importing the file',
     'toast.exported': '📤 Data exported',
     'toast.testData': '✅ Test data loaded',
     'toast.error': '❌ Error: {msg}',
@@ -591,6 +600,7 @@ export const LOCALES: Record<string, Record<string, string>> = {
     'dialog.confirm': 'Confirm',
 
     'confirm.testData': 'Load 3 test groups with simulated responses? Existing groups will be kept.',
+    'confirm.importReplace': 'Importing will replace your current groups with those in the file. Continue?',
 
     'info.sociogram': 'A sociogram is a map of social relationships within a group. It helps detect leaders, isolated students, hidden conflicts and classroom dynamics.',
     'info.survey': 'Run the questionnaire for each student on the same device, one by one. Each student chooses peers based on the active questions.',

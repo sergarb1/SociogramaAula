@@ -491,7 +491,7 @@ function dragAddRejection() {
 }
 
 function recompute() {
-  const r = computeFromMatrix(props.group.students, matrix.value)
+  const r = computeFromMatrix(props.group.students, matrix.value, props.lang)
   choicesCount.value = r.choicesCount
   rejectionsCount.value = r.rejectionsCount
   roles.value = r.roles
@@ -509,8 +509,10 @@ function toggleMatrix() {
 }
 
 function generateTeams() {
-  const t = formTeams(props.group.students, matrix.value, roles.value, teamSize.value, Date.now(), teamStrategy.value)
-  teams.value = t
+  const max = Math.max(2, props.group.students.length)
+  const size = Math.min(Math.max(2, Math.floor(teamSize.value) || 2), max)
+  teamSize.value = size
+  teams.value = formTeams(props.group.students, matrix.value, roles.value, size, Date.now(), teamStrategy.value)
 }
 
 function generateDist() {
@@ -587,7 +589,7 @@ function renderIt() {
   nextTick(() => {
     const el = document.getElementById('resultsGraph')
     if (!el) return
-    renderGraph('resultsGraph', props.group.students, matrix.value, roles.value, (id) => { selected.value = id })
+    renderGraph('resultsGraph', props.group.students, matrix.value, roles.value, (id) => { selected.value = id }, props.lang)
   })
 }
 
@@ -616,9 +618,13 @@ watch(() => props.mode, (m) => {
   }
 })
 
+watch(() => props.lang, () => {
+  if (Object.keys(matrix.value).length) recompute()
+})
+
 onMounted(async () => {
   if (!props.group) return
-  const r = computeSociogram(props.group.students, props.responses, activeQs.value)
+  const r = computeSociogram(props.group.students, props.responses, activeQs.value, props.lang)
   matrix.value = r.matrix
   choicesCount.value = r.choicesCount
   rejectionsCount.value = r.rejectionsCount

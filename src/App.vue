@@ -9,10 +9,11 @@
   </div>
 
   <div v-show="!loading" class="max-w-7xl mx-auto px-3 py-4">
-    <header class="flex items-center justify-between gap-2 flex-wrap mb-8">
+    <div class="relative mb-8">
+    <header class="flex items-center justify-between gap-2 flex-wrap">
       <div>
-        <a href="/SociogramaAula/" class="flex items-center gap-3">
-          <img src="/logo/logo2.png" alt="Sociograma Aula" class="h-12 md:h-16 w-auto" />
+        <a href="./" class="flex items-center gap-3">
+          <img :src="logoSrc" alt="Sociograma Aula" class="h-12 md:h-16 w-auto" />
           <span class="text-[11px] md:text-xs text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap hidden sm:block">{{ t('badge.free') }} · {{ t('badge.lopdgdd') }}</span>
         </a>
       </div>
@@ -94,6 +95,7 @@
         <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/></svg>
         {{ t('app.help') }}
       </a>
+    </div>
     </div>
 
     <div class="mb-4 px-5 py-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-white dark:from-indigo-950/30 dark:to-slate-900 border-l-4 border-indigo-400 dark:border-indigo-500 shadow-sm">
@@ -240,7 +242,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { t } from '@/utils/locales'
-import { loadGroups, saveGroups, loadResponses, exportAllData, importFromFile } from '@/utils/storage'
+import { useI18n } from '@/composables/useI18n'
+import { loadGroups, saveGroups, loadResponses, exportAllData, importFromFile, deleteGroupData } from '@/utils/storage'
 import { generateTestData } from '@/utils/templates'
 import GroupManager from '@/components/GroupManager.vue'
 import Questionnaire from '@/components/Questionnaire.vue'
@@ -281,7 +284,8 @@ const QUESTION_PRESETS: Record<string, { nameKey: string; active: number[] }> = 
 const step = ref(1)
 const groups = ref<Group[]>([])
 const selectedGroupId = ref<string | null>(null)
-const lang = ref(localStorage.getItem('sociograma-lang') || 'es')
+const { lang } = useI18n()
+const logoSrc = import.meta.env.BASE_URL + 'logo/logo2.png'
 const showOnboarding = ref(false)
 const onboardingStep = ref(0)
 const showMobileMenu = ref(false)
@@ -372,6 +376,7 @@ async function deleteGroup(id: string) {
   groups.value = groups.value.filter(g => g.id !== id)
   if (selectedGroupId.value === id) selectedGroupId.value = null
   await saveGroups(groups.value)
+  await deleteGroupData(id)
 }
 
 function showConfirm(msg: string, onOk: () => void) {
@@ -479,21 +484,26 @@ async function exportAll() {
   showToast('toast.exported', 'success')
 }
 
-async function importJSON(e: Event) {
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+function importJSON(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
-  if (!file) return
-  try {
-    await importFromFile(file)
-    await loadGroupsData()
-    showToast('toast.imported', 'success')
-  } catch { showToast('toast.error', 'error') }
   input.value = ''
+  if (!file) return
+  showConfirm(t('confirm.importReplace', lang.value), async () => {
+    try {
+      await importFromFile(file)
+      await loadGroupsData()
+      showToast('toast.imported', 'success')
+    } catch { showToast('toast.importError', 'error') }
+  })
 }
 
 function showToast(key: string, type = 'success') {
   toast.value = { show: true, message: t(key, lang.value), type }
-  setTimeout(() => { toast.value.show = false }, 3500)
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.value.show = false }, 3500)
 }
 
 onMounted(() => { initApp() })

@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval'
+import { get, set, del } from 'idb-keyval'
 import type { Group, Student } from '@/constants'
 
 export function generateId(): string {
@@ -46,24 +46,45 @@ export async function loadDistribution(groupId: string, students: Student[]): Pr
   return { grid: grid.filter(row => row.some(t => t.length)), size: data.size, cols: data.cols }
 }
 
+export async function deleteGroupData(groupId: string): Promise<void> {
+  await del(`sociogram-responses-${groupId}`)
+  await del(`sociogram-dist-${groupId}`)
+}
+
 export async function exportAllData(): Promise<void> {
   const groups = await loadGroups()
   const allResponses: Record<string, Responses> = {}
-  for (const g of groups) allResponses[g.id] = await loadResponses(g.id)
-  const data = { version: 1, exportDate: new Date().toISOString(), groups, responses: allResponses }
+  const distributions: Record<string, { grid: string[][][]; size: number; cols: number }> = {}
+  for (const g of groups) {
+    allResponses[g.id] = await loadResponses(g.id)
+    const d = await get<{ grid: string[][][]; size: number; cols: number } | undefined>(`sociogram-dist-${g.id}`)
+    if (d) distributions[g.id] = d
+  }
+  const data = { version: 1, exportDate: new Date().toISOString(), groups, responses: allResponses, distributions }
   downloadJSON(data, `sociograma-${new Date().toISOString().slice(0, 10)}.json`)
 }
 
 export async function importFromFile(file: File): Promise<Group[]> {
   const text = await file.text()
   const data = JSON.parse(text)
-  if (!data.groups) throw new Error('Invalid format')
-  await saveGroups(data.groups)
-  if (data.responses) {
+  if (!data || !Array.isArray(data.groups)) throw new Error('Invalid format')
+  const groups = (data.groups as unknown[]).filter((g): g is Group => {
+    if (!g || typeof g !== 'object') return false
+    const grp = g as Partial<Group>
+    return typeof grp.id === 'string' && typeof grp.name === 'string' && Array.isArray(grp.students)
+  })
+  if (!groups.length) throw new Error('Invalid format')
+  await saveGroups(groups)
+  if (data.responses && typeof data.responses === 'object') {
     for (const [gid, responses] of Object.entries(data.responses as Record<string, Responses>))
       await saveResponses(gid, responses)
   }
-  return data.groups
+  if (data.distributions && typeof data.distributions === 'object') {
+    for (const [gid, d] of Object.entries(data.distributions as Record<string, { grid: string[][][]; size: number; cols: number }>)) {
+      if (d && Array.isArray(d.grid)) await set(`sociogram-dist-${gid}`, d)
+    }
+  }
+  return groups
 }
 
 export function downloadJSON(obj: unknown, filename: string): void {
