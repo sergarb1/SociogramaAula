@@ -48,6 +48,7 @@ npm run slidev
 sociograma/
 ├── index.html           # Minimal Vite entry (<div id="app"> + <script src="/src/main.ts">)
 ├── AGENTS.md
+├── HANDOFF.md           # Pending improvements and handoff notes (ES)
 ├── README.md
 ├── manual/
 │   └── slides.md        # Slidev manual (transparencias ES) — built to dist/manual/
@@ -109,16 +110,19 @@ sociograma/
 11. **`buildQuestions()` must be called after `applyPreset()`** — `questions` ref is built from `QUESTION_BANK` + `questionActive`. A `watch(questionActive, ..., { deep: true })` rebuilds them automatically.
 12. **Header uses RutaEstudio-style buttons** — All header buttons have consistent styling: `bg-white dark:bg-slate-800 border dark:border-slate-600 rounded-xl px-3 py-2.5 min-h-[44px] hover:bg-slate-50 dark:hover:bg-slate-700 transition text-xs font-medium` with SVG icons. No emoji icons in button text.
 13. **Manifest in `public/`** — `manifest.json` and PWA icons are in `public/`, not at project root. Vite copies them as-is to `dist/`.
+14. **No external authorship** — Do not add `Co-Authored-By`, AI attribution or any third-party credit to the repo.
+15. **Language-aware computations** — `computeSociogram()`, `computeFromMatrix()`, `generatePredictions()` and `renderGraph()` accept `lang = 'es'` and translate their text via `t(key, lang)`. Pass the current `lang`; `ResultsView` recomputes when `lang` changes.
+16. **Pending work lives in `HANDOFF.md`** — Check it before starting new improvements and update it when you close an item.
 
 ## Key Functions
 
 ### Core algorithm (`src/utils/sociogram.ts`)
-- `computeSociogram(students, responses, questions)` → `{ matrix, choicesCount, rejectionsCount, roles, metrics, predictions }`
-- `computeFromMatrix(students, matrix)` → same output shape from manual edits
-- `generatePredictions(students, choicesCount, rejectionsCount, roles, metrics)` → array of prediction objects
+- `computeSociogram(students, responses, activeQuestions, lang = 'es')` → `{ matrix, choicesCount, rejectionsCount, roles, metrics, predictions }`
+- `computeFromMatrix(students, matrix, lang = 'es')` → same output shape from manual edits
+- `generatePredictions(students, choicesCount, rejectionsCount, roles, metrics, lang)` → array of prediction objects (uses the `prediction.*` locale keys)
 
 ### Graph (`src/utils/graph.ts`)
-- `renderGraph(containerId, students, matrix, roles, onClick)` → vis-network instance (forceAtlas2Based physics, role-colored nodes, curved edges with arrows)
+- `renderGraph(containerId, students, matrix, roles, onClick, lang = 'es')` → vis-network instance (forceAtlas2Based physics, role-colored nodes, curved edges with arrows, role tooltips translated via `graph.tooltip.*`)
 - `destroyGraph()` → destroys the current network instance
 
 ### Reports (`src/utils/reports.ts`)
@@ -149,8 +153,9 @@ sociograma/
 - `saveGroups(groups)`, `loadGroups()` → persist/load group list via IndexedDB (idb-keyval)
 - `saveResponses(groupId, responses)`, `loadResponses(groupId)` → persist/load questionnaire responses
 - `saveDistribution(groupId, distGrid, distSize, distCols)`, `loadDistribution(groupId, students)` → persist/load seating layout
-- `exportAllData()` → full JSON export of everything
-- `importFromFile(file)` → full JSON import from a File object
+- `deleteGroupData(groupId)` → deletes responses and distribution of a group (called when a group is deleted)
+- `exportAllData()` → full JSON export of everything, including `distributions`
+- `importFromFile(file)` → full JSON import from a File object; validates structure, filters invalid groups and restores `distributions`. App asks for confirmation before replacing data.
 - `downloadJSON(obj, filename)` → triggers JSON download
 
 ### Templates (`src/utils/templates.ts`)
@@ -171,6 +176,8 @@ sociograma/
 
 ### GroupManager.vue
 - Step 1: create/delete/select groups, manage students (add, bulk, CSV import, rename, reorder via drag)
+- CSV import `parseCsvNames()` handles BOM, quoted names, `,` `;` tab delimiters and skips a header row; `addStudentNames()` dedupes names case-insensitively
+- Delete group also removes its responses and distribution via `deleteGroupData()`, after confirmation
 - Template modal for creating groups from 14 presets
 - Group cards show student count and delete button
 - Emits: `select`, `refresh`, `start-survey`, `confirm`, `prompt`
@@ -242,3 +249,5 @@ sociograma/
 - Adding new questions requires updating both `QUESTION_BANK` in `App.vue` and both locale files
 - `buildQuestions()` must be called after `applyPreset()` — the watcher handles this, but direct calls to `questionActive.value.push/splice` won't trigger deep watch unless using reactive array methods
 - Header button text comes from locale values — if you add SVG icons to buttons, remove any emoji from the corresponding locale key to avoid double icons
+- `report-intelligence.ts` and parts of the HTML reports in `reports.ts` still emit fixed Spanish text even when `lang='en'` (see `HANDOFF.md`)
+- `dist/` is tracked but regenerated by GitHub Actions; `npm run build:app` deletes `dist/manual/`. Restore `dist/` (`git checkout -- dist`) instead of committing partial build output
